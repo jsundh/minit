@@ -1,0 +1,3 @@
+{% for k, v in shell_aliases | dictsort %}
+alias {{ k }}="{{ v }}"
+{% endfor %}

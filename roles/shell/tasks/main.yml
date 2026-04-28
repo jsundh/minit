@@ -1,0 +1,14 @@
+- name: Install shell
+  ansible.builtin.import_tasks:
+    file: install.yml
+  tags: shell-install
+
+- name: Install plugins
+  ansible.builtin.import_tasks:
+    file: plugins.yml
+  tags: shell-plugins
+
+- name: Add shell configuration
+  ansible.builtin.import_tasks:
+    file: config.yml
+  tags: shell-config

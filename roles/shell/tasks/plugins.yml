@@ -1,0 +1,11 @@
+- name: Install fisher plugin manager
+  ansible.builtin.shell:
+    cmd: "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher"
+    executable: "{{ shell_bin_path }}"
+    creates: "{{ ansible_env.HOME }}/.config/fish/functions/fisher.fish"
+
+- name: Install shell plugins
+  ansible.builtin.shell:
+    cmd: "fisher install {{ item }}"
+    executable: "{{ shell_bin_path }}"
+  loop: "{{ shell_plugins }}"
