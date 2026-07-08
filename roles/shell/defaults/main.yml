@@ -8,6 +8,11 @@ shell_aliases_shell_config_blocks:
     block: "{{ lookup('ansible.builtin.template', 'aliases.fish.j2') }}"
     priority: 50
 
+shell_homebrew_shell_config_lines:
+  - name: Homebrew shellenv
+    line: "{{ homebrew_dir }}/bin/brew shellenv fish | source"
+    priority: 10
+
 shell_starship_shell_config_lines:
   - name: Starship prompt
     line: "starship init fish | source"

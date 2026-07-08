@@ -1,0 +1,8 @@
+brew_bin_path: "{{ homebrew_dir }}/bin/brew"
+
+brew_brewfile_taps: >-
+  {{ brew_brewfile.splitlines()
+  | select('match', 'tap "')
+  | map('regex_replace', 'tap "([^"]+)".*', '\1')
+  | list }}
+brew_brewfile_path: "{{ minit_config_dir }}/Brewfile"

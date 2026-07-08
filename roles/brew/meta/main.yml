@@ -1,0 +1,13 @@
+argument_specs:
+  main:
+    short_description: ""
+    options:
+      brew_brewfile:
+        type: str
+        required: true
+      homebrew_dir:
+        type: str
+        required: true
+      minit_config_dir:
+        type: str
+        required: true

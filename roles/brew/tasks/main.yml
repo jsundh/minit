@@ -1,0 +1,32 @@
+- name: Ensure minit config directory exists
+  ansible.builtin.file:
+    path: "{{ minit_config_dir }}"
+    state: directory
+    mode: "755"
+
+- name: Copy Brewfile
+  ansible.builtin.copy:
+    content: "{{ brew_brewfile }}"
+    dest: "{{ brew_brewfile_path }}"
+    mode: "644"
+
+- name: Trust Brewfile taps
+  ansible.builtin.command:
+    cmd: "{{ brew_bin_path }} trust --tap {{ item }}"
+  loop: "{{ brew_brewfile_taps }}"
+  register: brew_trust
+  changed_when: "'Already trusted' not in brew_trust.stdout"
+
+# Check first. This allows us to skip the slower install when already satisfied.
+- name: Check Brewfile dependencies
+  ansible.builtin.command:
+    cmd: "{{ brew_bin_path }} bundle check --file={{ brew_brewfile_path }}"
+  register: brew_bundle_check
+  changed_when: false
+  failed_when: brew_bundle_check.rc not in [0, 1]
+
+- name: Install Brewfile dependencies
+  ansible.builtin.command:
+    cmd: "{{ brew_bin_path }} bundle install --file={{ brew_brewfile_path }}"
+  when: brew_bundle_check.rc != 0
+  changed_when: true
