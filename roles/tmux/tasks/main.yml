@@ -1,0 +1,45 @@
+- name: Install tmux
+  community.general.homebrew:
+    name: tmux
+    state: present
+  tags: brew
+
+# Check first. uv reports success even when the tool is already installed.
+- name: Check installed uv tools
+  ansible.builtin.command:
+    cmd: "{{ tmux_uv_bin_path }} tool list"
+  register: tmux_uv_tool_list
+  changed_when: false
+  tags: uv
+
+- name: Install tmuxp
+  ansible.builtin.command:
+    cmd: "{{ tmux_uv_bin_path }} tool install tmuxp"
+  when: "'tmuxp' not in tmux_uv_tool_list.stdout"
+  changed_when: true
+  tags: uv
+
+- name: Ensure tmux config directory exists
+  ansible.builtin.file:
+    path: "{{ tmux_config_dir }}"
+    state: directory
+    mode: "755"
+  tags: tmux-conf
+
+- name: Copy tmux.conf
+  ansible.builtin.copy:
+    src: tmux.conf
+    dest: "{{ tmux_config_dir }}/tmux.conf"
+    mode: "644"
+  tags: tmux-conf
+
+- name: Register shell config block
+  ansible.builtin.set_fact:
+    tmux_shell_config_blocks:
+      - name: tmux
+        # An empty fish_title stops fish from overwriting tmux window names
+        block: |
+          function fish_title
+          end
+        priority: 50
+  tags: shell-config

@@ -3,6 +3,7 @@ _roles:
   - brew
   - git
   - ssh
+  - tmux
   - shell
 
 git_name: ""
