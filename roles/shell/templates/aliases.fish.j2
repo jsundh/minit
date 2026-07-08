@@ -1,3 +1,7 @@
+{% if shell_aliases %}
+if status is-interactive
 {% for k, v in shell_aliases | dictsort %}
-alias {{ k }}="{{ v }}"
+    alias {{ k }}="{{ v }}"
 {% endfor %}
+end
+{% endif %}

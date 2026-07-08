@@ -39,13 +39,6 @@
   loop_control:
     label: "{{ item.priority }} - {{ item.name }}"
 
-- name: Add alias file
-  ansible.builtin.template:
-    src: aliases.fish.j2
-    dest: "{{ shell_config_dir }}/conf.d/aliases.fish"
-    mode: "644"
-  tags: shell-aliases
-
 - name: Copy fish.config
   ansible.builtin.copy:
     src: "{{ shell_config_staging_file }}"
