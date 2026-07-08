@@ -1,36 +1,27 @@
 _roles:
   - 1password
-  - general
+  - brew
   - git
-  - fzf
-  - rust
   - ssh
-  - zsh
+  - shell
 
 git_name: ""
 git_email: ""
 git_signing: "1password"
 git_signing_key_ref: "" # 1Password item UUID
 
-# Casks will only be installed on macOS
-general_homebrew_casks:
-  - docker
-  - jetbrains-toolbox
-  - rectangle
-  - visual-studio-code
-general_homebrew_formulae:
-  - btop
-  - jq
+brew_brewfile: |
+  tap "hashicorp/tap"
 
-omz_plugins:
-  - brew
+  brew "bat"
+  brew "gh"
+  brew "hashicorp/tap/vault"
+  brew "uv"
 
 onepass_manual_prompt: true
 onepass_ssh_keys: [] # 1Password item UUIDs
 
-rust_cargo_packages: []
-
-zsh_aliases:
+shell_aliases:
   apb: "ansible-playbook"
   ls: "gls"
   ll: "ls -lAhvX --color=auto --group-directories-first --time-style=+'%Y-%m-%d %H:%M:%S'"
@@ -39,6 +30,9 @@ zsh_aliases:
   kdr: "kubectl drain --ignore-daemonsets --delete-emptydir-data"
   kuc: "kubectl uncordon"
 
-zshrc_blocks: []
-zshrc_lines: []
-zshrc_path: []
+shell_plugins:
+  - jorgebucaran/autopair.fish
+  - PatrickF1/fzf.fish
+
+shell_config_blocks: []
+shell_config_lines: []
