@@ -10,3 +10,26 @@
     src: agent.toml.j2
     dest: "{{ onepass_ssh_agent_config_dir }}/agent.toml"
     mode: "644"
+
+- name: Create environment.d directory
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.config/environment.d"
+    state: directory
+    mode: "755"
+
+- name: Mask GCR ssh-agent so it does not override SSH_AUTH_SOCK
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    scope: user
+    state: stopped
+    masked: true
+  loop:
+    - gcr-ssh-agent.socket
+    - gcr-ssh-agent.service
+
+- name: Point SSH_AUTH_SOCK to the 1Password agent socket
+  ansible.builtin.copy:
+    content: |
+      SSH_AUTH_SOCK={{ ansible_env.HOME }}/.1password/agent.sock
+    dest: "{{ ansible_env.HOME }}/.config/environment.d/ssh-agent.conf"
+    mode: "644"
