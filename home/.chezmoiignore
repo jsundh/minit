@@ -9,4 +9,5 @@
 {{- end }}
 {{- if not (lookPath "plasmashell") }}
 .chezmoiscripts/linux/kde/**
+.local/share/user-places.xbel
 {{- end }}

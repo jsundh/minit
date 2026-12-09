@@ -1,0 +1,66 @@
+#!/usr/bin/python3
+# Moves the shown bookmarks of .chezmoidata/bookmarks.yml, in that order, after the last XDG user
+# directory, drops the removed ones and keeps the other places.
+# A missing file is left for KDE to create with its defaults.
+import io
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+SHOWN = {{ .bookmarks.shown | toJson }}
+REMOVED = {{ .bookmarks.removed | toJson }}
+XDG_NAMES = ["DESKTOP", "DOWNLOAD", "TEMPLATES", "PUBLICSHARE", "DOCUMENTS", "MUSIC", "PICTURES", "VIDEOS"]
+BOOKMARK_NS = "http://www.freedesktop.org/standards/desktop-bookmarks"
+
+
+def main():
+    current = sys.stdin.buffer.read()
+    if not current.strip():
+        return
+
+    home = Path(os.environ["HOME"])
+    ET.register_namespace("bookmark", BOOKMARK_NS)
+    for _, (prefix, uri) in ET.iterparse(io.BytesIO(current), events=["start-ns"]):
+        ET.register_namespace(prefix, uri)
+    root = ET.fromstring(current)
+    before = list(root)
+    places = {el.get("href"): el for el in root.findall("bookmark")}
+    shown = {(home / path).as_uri(): Path(path).name for path in SHOWN}
+    dropped = set(shown) | {(home / path).as_uri() for path in REMOVED}
+    xdg = set(xdg_uris(home))
+
+    kept = [el for el in before if el.get("href") not in dropped]
+    anchor = max((i + 1 for i, el in enumerate(kept) if el.get("href") in xdg), default=len(kept))
+    added = [places[uri] if uri in places else bookmark(uri, title) for uri, title in shown.items()]
+    after = kept[:anchor] + added + kept[anchor:]
+
+    if [id(el) for el in after] == [id(el) for el in before]:
+        sys.stdout.buffer.write(current)
+        return
+    root[:] = after
+    ET.indent(root, space=" ")
+    sys.stdout.write('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xbel>\n')
+    sys.stdout.write(ET.tostring(root, encoding="unicode") + "\n")
+
+
+def xdg_uris(home):
+    for name in XDG_NAMES:
+        result = subprocess.run(["xdg-user-dir", name], capture_output=True, text=True, check=True)
+        path = Path(result.stdout.rstrip("\n"))
+        # xdg-user-dir prints $HOME for an unset directory.
+        if path != home:
+            yield path.as_uri()
+
+
+def bookmark(uri, title):
+    el = ET.Element("bookmark", href=uri)
+    ET.SubElement(el, "title").text = title
+    info = ET.SubElement(el, "info")
+    metadata = ET.SubElement(info, "metadata", owner="http://freedesktop.org")
+    ET.SubElement(metadata, "{" + BOOKMARK_NS + "}icon", name="folder")
+    return el
+
+
+main()

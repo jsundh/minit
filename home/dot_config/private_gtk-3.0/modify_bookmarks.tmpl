@@ -1,0 +1,48 @@
+#!/bin/sh
+# Moves the shown bookmarks of .chezmoidata/bookmarks.yml, in that order, after the last XDG user
+# directory, drops the removed ones and keeps the others.
+# A missing file is left for GTK to create with its defaults.
+set -eu
+
+current="$(cat)"
+[ -n "$current" ] || exit 0
+
+shown="$(sed "s|^|file://$HOME/|" <<'EOF'
+{{ range .bookmarks.shown }}{{ . }}
+{{ end -}}
+EOF
+)"
+removed="$(sed "s|^|file://$HOME/|" <<'EOF'
+{{ range .bookmarks.removed }}{{ . }}
+{{ end -}}
+EOF
+)"
+
+xdg=''
+for name in DESKTOP DOWNLOAD TEMPLATES PUBLICSHARE DOCUMENTS MUSIC PICTURES VIDEOS; do
+    dir="$(xdg-user-dir "$name")"
+    # xdg-user-dir prints $HOME for an unset directory.
+    [ "$dir" = "$HOME" ] || xdg="$xdg${xdg:+
+}file://$dir"
+done
+
+printf '%s\n' "$current" | shown="$shown" removed="$removed" xdg="$xdg" awk '
+    BEGIN {
+        n = split(ENVIRON["shown"], shown, "\n")
+        for (i = 1; i <= n; i++) is_dropped[shown[i]] = 1
+        split(ENVIRON["removed"], removed, "\n")
+        for (i in removed) is_dropped[removed[i]] = 1
+        split(ENVIRON["xdg"], xdg, "\n")
+        for (i in xdg) is_xdg[xdg[i]] = 1
+    }
+    $1 in is_dropped { next }
+    { kept[++count] = $0 }
+    $1 in is_xdg { anchor = count }
+    END {
+        if (!anchor) anchor = count
+        for (i = 0; i <= count; i++) {
+            if (i) print kept[i]
+            if (i == anchor) for (j = 1; j <= n; j++) print shown[j]
+        }
+    }
+'

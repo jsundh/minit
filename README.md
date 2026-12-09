@@ -124,6 +124,15 @@ in their normal place in `home/` and are skipped on other desktops in
 {{- end }}
 ```
 
+### Change the file manager bookmarks
+
+Edit the two lists of directories under `~` in
+[`home/.chezmoidata/bookmarks.yml`](home/.chezmoidata/bookmarks.yml). On each
+`chezmoi apply`, Files and Dolphin show the `shown` directories after the XDG folders
+(Documents, Downloads and so on), in list order, and drop the `removed` ones; the
+directories themselves stay. Bookmarks added in the sidebar stay too. To drop a `shown`
+directory, move it to `removed`: deleting the entry leaves its bookmark in place.
+
 ### Change the SMB shares
 
 The SMB mounts come from the 1Password Login item `onepassword.nas` in

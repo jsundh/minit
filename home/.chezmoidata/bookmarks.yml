@@ -1,0 +1,13 @@
+bookmarks:
+  # Directories under ~ shown after the XDG folders, in sidebar order.
+  shown:
+    - dev
+    - src
+    - tmp
+    - nas
+    - nas/prints
+    - media
+  # Directories under ~ removed from the sidebars.
+  removed:
+    - Music
+    - Videos
