@@ -16,7 +16,7 @@ agent, Git commit signing, etc.
 ## Set up a new machine
 
 Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew`,
-1Password with the `op` CLI, and `sudo` rights.
+1Password with the `op` CLI, `cifs-utils` for the SMB mounts, and `sudo` rights.
 
 1. Sign in to the 1Password desktop app and turn on
    [CLI integration](https://developer.1password.com/docs/cli/get-started#step-2-turn-on-the-1password-desktop-app-integration)
@@ -38,7 +38,8 @@ Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew
    ```
 
    The first apply also runs the setup scripts, which ask for the `sudo` password if
-   the login shell has to change. 1Password asks to approve reading the SSH public keys.
+   the login shell has to change and to set up the [SMB mounts](#change-the-smb-shares).
+   1Password asks to approve reading the SSH public keys and the NAS login.
 
 ## Updates
 
@@ -54,8 +55,9 @@ journalctl --user --identifier minit-update   # log
 
 A run does nothing while `home/` has uncommitted changes, and it only fast-forwards
 to a commit signed by a key in `~/.ssh/allowed_signers`. It skips the templates that
-read 1Password (`~/.gitconfig` and `~/.ssh/allowed_signers`), because each read needs
-approval. After changing one of those, run `chezmoi apply`.
+read 1Password (`~/.gitconfig`, `~/.ssh/allowed_signers` and the SMB mounts), because
+each read needs approval. After changing one of those, or their items in 1Password, run
+`chezmoi apply`.
 
 ### Dependency updates
 
@@ -118,6 +120,24 @@ in their normal place in `home/` and are skipped on other desktops in
 .config/kwinrc
 {{- end }}
 ```
+
+### Change the SMB shares
+
+The SMB mounts come from the 1Password Login item `onepassword.nas` in
+[`home/.chezmoidata/1password.yml`](home/.chezmoidata/1password.yml):
+
+- its username and password;
+- a website labeled `server`: the NAS hostname, with or without `smb://`;
+- one field per share in a section named `shares`. The label names the directory
+  under `~`, the value the share on the NAS. Both may contain only letters, digits,
+  `.`, `_` and `-`.
+
+After editing the item, run `chezmoi apply`. It writes the login to
+`/etc/cifs/nas.cred` and the shares to a marked block in `/etc/fstab`, keeping the
+previous file as `/etc/fstab.bak`. Each share mounts on first access to `~/<label>`
+and unmounts after 10 minutes unused. systemd gives up a mount after 15 seconds while
+the NAS is unreachable. The script stops instead of mounting over a
+directory that is not empty.
 
 ## Development
 

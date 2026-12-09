@@ -1,0 +1,98 @@
+#!/bin/sh
+# Mounts each field of section shares in 1Password item onepassword.nas at ~/<label>,
+# through a marked block in /etc/fstab and a root-only credentials file.
+# {{ $item := onepassword .onepassword.nas }}
+# {{ $server := "" }}{{ if hasKey $item "urls" }}{{ range $item.urls }}{{ if eq (get . "label") "server" }}{{ $server = get . "href" | trimPrefix "smb://" | trimSuffix "/" }}{{ end }}{{ end }}{{ end }}
+# {{ $username := "" }}{{ range $item.fields }}{{ if eq (get . "id") "username" }}{{ $username = get . "value" }}{{ end }}{{ end }}
+# {{ if not (and $server $username) }}{{ fail "1Password item onepassword.nas needs a username and a website labeled server" }}{{ end }}
+# The password is read at run time, so the item version reruns this script when it changes.
+# Item version: {{ $item.version }}
+set -eu
+
+marker='minit smb mounts'
+credentials=/etc/cifs/nas.cred
+home="$(realpath "$HOME")"
+options="credentials=$credentials,uid=$(id -u),gid=$(id -g),nosuid,nodev,nofail,_netdev"
+options="$options,x-systemd.automount,x-systemd.idle-timeout=10min,x-systemd.mount-timeout=15s"
+
+is_plain_name() {
+    case "$1" in
+    '' | .* | *[!A-Za-z0-9._-]*) return 1 ;;
+    esac
+}
+
+read -r server password_ref username <<'EOF'
+{{ $server }} op://{{ $item.vault.id }}/{{ $item.id }}/password {{ $username }}
+EOF
+if ! is_plain_name "$server"; then
+    echo "Invalid server name in 1Password: $server" >&2
+    exit 1
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+touch "$work/block" "$work/old" "$work/fstab"
+
+while read -r label share; do
+    [ -n "$label" ] || continue
+    if ! is_plain_name "$label" || ! is_plain_name "$share"; then
+        echo "Invalid share field in 1Password: $label" >&2
+        exit 1
+    fi
+    target="$home/$label"
+    # Listing an automount point would mount it.
+    if ! mountpoint -q "$target" && [ -n "$(ls -A "$target" 2>/dev/null)" ]; then
+        echo "$target is not empty, refusing to mount over it" >&2
+        exit 1
+    fi
+    mkdir -p "$target"
+    printf '//%s/%s %s cifs %s 0 0\n' "$server" "$share" "$target" "$options" >>"$work/block"
+done <<'EOF'
+{{ range $item.fields }}{{ if and (hasKey . "section") (eq (get .section "label") "shares") }}{{ .label }} {{ get . "value" }}
+{{ end }}{{ end }}
+EOF
+if [ -s "$work/block" ] && ! findmnt --verify --tab-file "$work/block" >"$work/verify" 2>&1; then
+    cat "$work/verify" >&2
+    exit 1
+fi
+
+awk -v begin="# BEGIN $marker" -v end="# END $marker" -v old="$work/old" -v rest="$work/fstab" '
+    $0 == begin { if (seen++) exit 1; inside = 1; next }
+    $0 == end { if (!inside) exit 1; inside = 0; next }
+    inside { print > old; next }
+    { print > rest }
+    END { if (inside) exit 1 }
+' /etc/fstab || {
+    echo "Unpaired '$marker' markers in /etc/fstab" >&2
+    exit 1
+}
+
+if [ -s "$work/block" ]; then
+    password="$(op read "$password_ref")"
+    printf 'username=%s\npassword=%s\n' "$username" "$password" |
+        sudo sh -c 'umask 077 && mkdir -p "${1%/*}" && cat >"$1.new" && mv "$1.new" "$1"' sh "$credentials"
+    { echo "# BEGIN $marker"; cat "$work/block"; echo "# END $marker"; } >>"$work/fstab"
+else
+    sudo rm -f "$credentials"
+fi
+
+if ! cmp -s "$work/fstab" /etc/fstab; then
+    grep -vxF -f "$work/block" "$work/old" | while read -r _ target _; do
+        unit="$(systemd-escape --path "$target")"
+        systemctl --quiet is-active "$unit.automount" "$unit.mount" || continue
+        sudo systemctl stop "$unit.automount" "$unit.mount" || {
+            echo "Cannot unmount $target, probably in use: close it and run chezmoi apply again" >&2
+            exit 1
+        }
+    done
+    sudo cp -p /etc/fstab /etc/fstab.bak
+    sudo install -m 644 "$work/fstab" /etc/fstab.new
+    sudo sync /etc/fstab.new
+    sudo mv /etc/fstab.new /etc/fstab
+fi
+
+# Also after an unchanged fstab, to finish a run that failed after writing it.
+sudo systemctl daemon-reload
+while read -r _ target _; do
+    sudo systemctl start "$(systemd-escape --path --suffix=automount "$target")"
+done <"$work/block"

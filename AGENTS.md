@@ -7,7 +7,7 @@ minit manages the per-user environment (dotfiles, Homebrew packages, fish plugin
 It is the complement to `../my-bluefin`, which builds the OS images. The split:
 
 - **my-bluefin**: anything baked into the image: system packages (including 1Password, `op` and Homebrew itself), `/usr` and `/etc` content, system services, system-wide defaults, and anything needed before a user logs in.
-- **minit**: anything living in `$HOME` or needing the logged-in user: dotfiles, Homebrew packages, user systemd units, per-user desktop settings, values fetched from 1Password.
+- **minit**: anything living in `$HOME` or needing the logged-in user: dotfiles, Homebrew packages, user systemd units, per-user desktop settings, values fetched from 1Password and the system state built from them (the SMB mounts in `/etc/fstab`).
 
 Target systems: Bluefin DX (GNOME) and Bazzite DX (KDE Plasma).
 
@@ -25,28 +25,29 @@ chezmoi managed --include all             # managed targets and scripts for this
 uvx pre-commit run --all-files            # YAML, whitespace, shellcheck, links, rendering
 ```
 
-There is no test suite. A Claude Code hook in `.claude/` runs pre-commit on each file after an edit and reports failures; the link check in `tools/check-md-links.py` covers relative targets and heading anchors only. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`, the Claude Desktop install) and may trigger 1Password or sudo prompts, so ask before running a real apply unless the request or an earlier go-ahead for the task covers it. A go-ahead also covers rerunning the apply after fixing a failure. Dry runs and `diff` are fine.
+There is no test suite. A Claude Code hook in `.claude/` runs pre-commit on each file after an edit and reports failures; the link check in `tools/check-md-links.py` covers relative targets and heading anchors only. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`, the `/etc/fstab` edit for SMB mounts, the Claude Desktop install) and may trigger 1Password or sudo prompts, so ask before running a real apply unless the request or an earlier go-ahead for the task covers it. A go-ahead also covers rerunning the apply after fixing a failure. Dry runs and `diff` are fine.
 
-To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system. `tools/check-render.sh`, which pre-commit and CI run, renders the source state once more per desktop with a stub of its shell on `PATH`; it catches template errors, and a desktop-specific change still needs an apply on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them.
+To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system. `tools/check-render.sh`, which pre-commit and CI run, renders the source state once more per desktop with a stub of its shell on `PATH`; it catches template errors, and a desktop-specific change still needs an apply on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them, so the render check does not cover them and they need a manual `chezmoi execute-template`.
 
 ## Architecture
 
 - `.chezmoiroot` points chezmoi at `home/`. Everything outside `home/` (docs, tooling) is not part of the source state.
 - `home/.chezmoi.toml.tmpl` renders `~/.config/chezmoi/chezmoi.toml` on `chezmoi init`: `sourceDir` (the repo root, so plain `chezmoi` commands find it) and `data.git.name`/`data.git.email` (prompted once, never committed).
-- `home/.chezmoidata/1password.yml` holds the 1Password item UUIDs shared by all hosts (`onepassword.sshKeys`, `onepassword.gitSigningKey`).
+- `home/.chezmoidata/1password.yml` holds the 1Password item UUIDs shared by all hosts (`onepassword.sshKeys`, `onepassword.gitSigningKey`, `onepassword.nas`).
 - `home/.chezmoiignore` skips targets by OS and by the installed desktop.
 - `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item.
 - `home/dot_homebrew/Brewfile` becomes `~/.homebrew/Brewfile`, which `brew bundle --global` reads, and lists every formula, tap and uv tool.
 - `home/private_dot_claude/` holds the user-level Claude Code rules (`~/.claude/rules/`) and skills (`~/.claude/skills/`). The `adopt-conventions` skill symlinks its two tooling files to `tools/check-md-links.py` and `.claude/hooks/post-edit-check.sh` in this checkout, so each exists once.
 - fish configuration lives in `~/.config/fish/conf.d/*.fish` and `functions/`. fish runs all conf.d snippets (user, image vendor and fisher plugin ones, sorted by name) before `config.fish`. The image's `ublue-brew.fish` moves Homebrew to the end of `PATH`, so `config.fish` holds what must come last: the `PATH` setup (Homebrew shellenv, `~/.local/bin`) and the aliases, which would otherwise apply inside vendor snippets that run later. conf.d snippets call Homebrew binaries by absolute path. `fish_plugins` pins every plugin, fisher included, to a full commit SHA, and the fisher script bootstraps fisher from that commit. fisher rewrites the file after each run and ignores lines containing spaces, so it holds no comments.
-- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking, Claude Desktop install, update timer. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`; `kde/` sets the virtual desktops and workspace shortcuts and needs a running Plasma session.
+- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking, Claude Desktop install, update timer, SMB mounts. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`; `kde/` sets the virtual desktops and workspace shortcuts and needs a running Plasma session.
+- The SMB mounts script reads the shares of `onepassword.nas` and owns only the block between its `# BEGIN`/`# END minit smb mounts` markers in `/etc/fstab`. The mounts stay in `/etc/fstab` instead of separate mount units: KDE's Baloo indexer skips a network share only when Solid finds it there, and Solid sees an automount that is not yet mounted only in `/etc/fstab`.
 - `minit-update.timer` runs `~/.local/libexec/minit-update` daily and after login: it fast-forwards the repo over HTTPS to a signed upstream commit and runs `chezmoi apply --skip-secrets`, so scripts must work without a terminal and without prompts. It skips the run while `home/` has uncommitted changes. Templates that read 1Password are only applied by a manual `chezmoi apply`.
 
 ## Conventions
 
 - Follow `.editorconfig` for formatting.
 - Change the source in `home/`, never a target in `$HOME`: `chezmoi apply` asks whether to overwrite an edited target, and `minit-update` fails on it, so the host stops updating until a manual apply resolves it. Changes to `home/.chezmoi.toml.tmpl` reach `~/.config/chezmoi/chezmoi.toml` only through `chezmoi init`.
-- Keep scripts plain POSIX `sh` and idempotent. If a script must be a template, keep template directives in comment lines so shellcheck still applies.
+- Keep scripts plain POSIX `sh` and idempotent. If a script must be a template, keep template directives in comment lines or quoted heredoc bodies so shellcheck still applies.
 - Prefer a managed file over a script; use a script only for actions that are not files.
 - Never commit personal identifiers (name, email, hostname). 1Password item UUIDs go into `1password.yml`.
 - Exit early when a script has nothing to do, so the action itself stays unindented.
