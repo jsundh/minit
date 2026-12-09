@@ -25,7 +25,7 @@ chezmoi managed --include all             # managed targets and scripts for this
 uvx pre-commit run --all-files            # YAML, whitespace, shellcheck
 ```
 
-There is no test suite. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`) and may trigger 1Password or sudo prompts, so ask before running a real apply. Dry runs and `diff` are fine.
+There is no test suite. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`, the Claude Desktop install) and may trigger 1Password or sudo prompts, so ask before running a real apply. Dry runs and `diff` are fine.
 
 To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system, so check desktop-specific parts on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them.
 
@@ -38,7 +38,7 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 - `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item.
 - `home/dot_homebrew/Brewfile` becomes `~/.homebrew/Brewfile`, which `brew bundle --global` reads, and lists every formula, tap and uv tool.
 - fish configuration lives in `~/.config/fish/conf.d/*.fish` and `functions/`. fish runs all conf.d snippets (user, image vendor and fisher plugin ones, sorted by name) before `config.fish`. The image's `ublue-brew.fish` moves Homebrew to the end of `PATH`, so `config.fish` holds what must come last: the `PATH` setup (Homebrew shellenv, `~/.local/bin`) and the aliases, which would otherwise apply inside vendor snippets that run later. conf.d snippets call Homebrew binaries by absolute path.
-- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`.
+- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking, Claude Desktop install. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`.
 
 ## Conventions
 
