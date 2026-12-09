@@ -43,7 +43,9 @@ Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew
 ## Updates
 
 A systemd user timer, `minit-update.timer`, pulls the repo and applies it daily and
-five minutes after login. A failed run shows a desktop notification.
+five minutes after login. A failed run shows a desktop notification. A run fails while
+a target in `$HOME` differs from what chezmoi last wrote; `chezmoi apply` asks whether
+to overwrite it.
 
 ```sh
 systemctl --user start minit-update            # run now
