@@ -1,32 +1,105 @@
 # minit
 
-My minimal environment init. Provisions a fresh OS install from scratch using Ansible;
-a dotfiles+ repository (plus tools, and apps, and system settings).
+My minimal environment init: the per-user environment (`$HOME`) of my
+[Fedora Atomic](https://fedoraproject.org/atomic-desktops/) machines, managed with
+[chezmoi](https://www.chezmoi.io/). The OS images themselves come from
+[my-bluefin](https://github.com/jsundh/my-bluefin).
 
-Written to support [Bluefin](https://projectbluefin.io/) as well as macOS initially.
+| Image      | Desktop    |
+| ---------- | ---------- |
+| Bluefin DX | GNOME      |
+| Bazzite DX | KDE Plasma |
 
-## Usage
+It manages dotfiles (fish, git, ssh, tmux), Homebrew packages, the 1Password SSH
+agent, Git commit signing, etc.
 
-### Bootstrap Ansible environment
+## Set up a new machine
 
-After cloning/downloading the repository, first run:
+Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew`,
+1Password with the `op` CLI, and `sudo` rights.
+
+1. Sign in to the 1Password desktop app and turn on
+   [CLI integration](https://developer.1password.com/docs/cli/get-started#step-2-turn-on-the-1password-desktop-app-integration)
+   and the SSH agent.
+2. Install chezmoi, clone the repo and initialize:
+
+   ```sh
+   brew install chezmoi
+   git clone https://github.com/jsundh/minit.git ~/src/minit
+   chezmoi init --source ~/src/minit
+   ```
+
+   `init` asks once for the Git user name and email, which are never committed.
+3. Review and apply:
+
+   ```sh
+   chezmoi diff
+   chezmoi apply
+   ```
+
+   The first apply also runs the setup scripts, which ask for the `sudo` password if
+   the login shell has to change. 1Password asks to approve reading the SSH public keys.
+
+## Day-to-day use
 
 ```sh
-./bootstrap
+chezmoi diff                 # what apply would change
+chezmoi apply                # bring $HOME in line with the repo
+brew bundle check --global   # is everything in the Brewfile installed?
 ```
 
-This will install [Homebrew](https://brew.sh) and [uv](https://docs.astral.sh/uv/)
-to support running [Ansible](https://docs.ansible.com/) for the actual set up.
+## Repository layout
 
-### Customize configuration
+```
+.chezmoiroot                 makes home/ the chezmoi source state
+home/
+  .chezmoi.toml.tmpl         config template: source dir, git name/email
+  .chezmoidata/1password.yml  1Password item UUIDs of the SSH and signing keys
+  .chezmoiignore             skips files by OS and desktop
+  .chezmoitemplates/         shared template snippets
+  .chezmoiscripts/linux/     scripts run on Linux after files are written
+    <desktop>/               scripts for one desktop (gnome, kde) only
+  dot_homebrew/Brewfile      ~/.homebrew/Brewfile: Homebrew formulae, taps and uv tools
+  dot_config/                ~/.config: fish, tmux, 1Password agent, environment.d
+  dot_gitconfig.tmpl         ~/.gitconfig
+  private_dot_ssh/           ~/.ssh: config, allowed_signers, exported public key
+```
 
-Running the bootstrap script will also copy an example `minit.yml` file to the root.
-This is an Ansible vars file that is loaded by the [playbook](./.ansible/playbook.yml) and can be used to customize the setup.
+## Common changes
 
-### Actual usage
+### Add a tool
 
-To provision the local machine after bootstrapping and customizing, run:
+Add a `brew "<formula>"` (or `uv "<tool>"`) line to `home/dot_homebrew/Brewfile`, then
+`chezmoi apply`. Shell configuration for it goes into a new file in
+`home/dot_config/private_fish/conf.d/`. fish runs `conf.d` files (its own, the
+image's and fisher's, sorted by name) before `config.fish`, and `config.fish` puts
+Homebrew on `PATH`, so call Homebrew binaries in `conf.d` by absolute path.
+
+Aliases go in `home/dot_config/private_fish/config.fish`, so they are defined only
+after every `conf.d` snippet has run.
+
+For a fish plugin, add it to `home/dot_config/private_fish/fish_plugins`.
+
+### Add a host-specific setting
+
+Base it on something the template can detect, such as an installed program
+(`lookPath`), a file (`stat`) or `.chezmoi.osRelease`. To skip a whole file on some
+hosts, add a condition to `home/.chezmoiignore`.
+
+### Add a desktop-specific file or script
+
+Scripts go into `home/.chezmoiscripts/linux/gnome/` or `.../kde/`; `.chezmoiignore`
+skips the directory of a desktop that is not installed. Files that live in `$HOME` go in their normal place in `home/` and are
+skipped on other desktops in `home/.chezmoiignore`, for example:
+
+```
+{{- if not (lookPath "plasmashell") }}
+.config/kwinrc
+{{- end }}
+```
+
+## Development
 
 ```sh
-./apply
+uvx pre-commit run --all-files   # YAML, whitespace, shellcheck
 ```

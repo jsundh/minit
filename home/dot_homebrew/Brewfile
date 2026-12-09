@@ -1,0 +1,16 @@
+tap "hashicorp/tap", trusted: true
+
+brew "bat"
+brew "chezmoi"
+brew "difftastic"
+brew "fd"
+brew "fish"
+brew "fzf"
+brew "gh"
+brew "git-interactive-rebase-tool"
+brew "hashicorp/tap/vault"
+brew "starship"
+brew "tmux"
+brew "uv"
+
+uv "tmuxp"

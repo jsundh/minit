@@ -1,0 +1,10 @@
+{{- if ne .chezmoi.os "linux" }}
+.chezmoiscripts/linux/**
+.config/environment.d/**
+{{- end }}
+{{- if not (lookPath "gnome-shell") }}
+.chezmoiscripts/linux/gnome/**
+{{- end }}
+{{- if not (lookPath "plasmashell") }}
+.chezmoiscripts/linux/kde/**
+{{- end }}

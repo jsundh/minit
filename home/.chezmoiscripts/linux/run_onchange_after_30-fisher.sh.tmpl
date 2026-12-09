@@ -1,0 +1,10 @@
+#!/bin/sh
+# fish_plugins hash: {{ include "dot_config/private_fish/fish_plugins" | sha256sum }}
+set -eu
+
+# fisher update installs, updates and removes plugins to match ~/.config/fish/fish_plugins.
+/home/linuxbrew/.linuxbrew/bin/fish -c '
+    functions --query fisher
+    or curl -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+    and fisher update
+'

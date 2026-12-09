@@ -1,0 +1,7 @@
+{{- /* Public key of the 1Password SSH key item whose UUID is passed as dot. */ -}}
+{{- $key := "" -}}
+{{- range (onepassword .).fields -}}
+{{-   if eq (get . "id") "public_key" }}{{ $key = .value }}{{ end -}}
+{{- end -}}
+{{- if not $key }}{{ fail (printf "1Password item %s has no public key" .) }}{{ end -}}
+{{- $key -}}

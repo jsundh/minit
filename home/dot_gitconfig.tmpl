@@ -1,0 +1,52 @@
+[alias]
+    dft = difftool
+    dlg = "-c diff.external=difft log -p --ext-diff"
+    lg = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
+[color]
+    ui = true
+[core]
+    editor = vim
+    autocrlf = input
+[credential "https://github.com"]
+    helper =
+    helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+    helper =
+    helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+[diff]
+    algorithm = histogram
+    tool = difftastic
+[difftool]
+    prompt = false
+[difftool "difftastic"]
+    cmd = difft "$LOCAL" "$REMOTE"
+[fetch]
+    prune = true
+[init]
+    defaultBranch = main
+[merge]
+    conflictstyle = diff3
+[pager]
+    difftool = true
+[push]
+    autoSetupRemote = true
+    default = simple
+[pull]
+    rebase = true
+[rebase]
+    autosquash = true
+    autostash = true
+[sequence]
+    editor = interactive-rebase-tool
+[user]
+    name = {{ .git.name }}
+    email = {{ .git.email }}
+[commit]
+    gpgsign = true
+[gpg]
+    format = ssh
+[gpg "ssh"]
+    allowedSignersFile = {{ .chezmoi.homeDir }}/.ssh/allowed_signers
+    program = "/opt/1Password/op-ssh-sign"
+[user]
+    signingkey = {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey | quote }}

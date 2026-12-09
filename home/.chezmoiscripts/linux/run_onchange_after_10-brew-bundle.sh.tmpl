@@ -1,0 +1,4 @@
+#!/bin/sh
+# Brewfile hash: {{ include "dot_homebrew/Brewfile" | sha256sum }}
+set -eu
+/home/linuxbrew/.linuxbrew/bin/brew bundle install --global --no-upgrade

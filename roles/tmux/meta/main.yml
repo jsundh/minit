@@ -1,7 +1,0 @@
-argument_specs:
-  main:
-    short_description: ""
-    options:
-      homebrew_dir:
-        type: str
-        required: true

@@ -2,48 +2,48 @@
 
 ## Repository
 
-minit provisions the per-user environment (dotfiles, CLI tools, shell, SSH/Git identity, desktop settings) on a freshly installed machine, using Ansible against localhost.
+minit manages the per-user environment (dotfiles, Homebrew packages, fish plugins, SSH/Git identity via 1Password, login shell, later per-user desktop settings) with [chezmoi](https://www.chezmoi.io/). The repo at `~/src/minit` is the chezmoi source directory.
 
 It is the complement to `../my-bluefin`, which builds the OS images. The split:
 
-- **my-bluefin**: anything baked into the image: system packages, `/usr` and `/etc` content, system services, system-wide defaults.
-- **minit**: anything living in `$HOME` or needing the logged-in user: dotfiles, Homebrew packages, user systemd units, per-user desktop settings, secrets fetched from 1Password.
+- **my-bluefin**: anything baked into the image: system packages (including 1Password, `op` and Homebrew itself), `/usr` and `/etc` content, system services, system-wide defaults, and anything needed before a user logs in.
+- **minit**: anything living in `$HOME` or needing the logged-in user: dotfiles, Homebrew packages, user systemd units, per-user desktop settings, values fetched from 1Password.
 
-Target hosts:
+Target systems: Bluefin DX (GNOME) and Bazzite DX (KDE Plasma).
 
-- `l25`: Bluefin DX (GNOME).
-- `c21`: Bazzite DX (KDE Plasma).
-- macOS, where roles support it.
-
-Roles must work on every target or guard the parts that don't apply (OS via `minit_os`, desktop environment where relevant). Don't assume GNOME.
+Only Linux is supported today, but keep OS-specific parts guarded (`.chezmoiscripts/linux/`, `.chezmoi.os` in `.chezmoiignore`) so another OS can be added. Don't assume GNOME: desktop-specific files and scripts must be skipped on the other desktop.
 
 ## Usage and validation
 
 ```sh
-./bootstrap                    # one-time: Homebrew, uv, example minit.yml
-./apply                        # run the whole playbook
-./apply --tags <role>          # run one role; extra arguments go to ansible-playbook
-./apply --check --diff         # dry run
-uv run ansible-lint -x 'var-naming[no-role-prefix]'
-uv run pre-commit run --all-files
+chezmoi diff                              # what apply would change
+chezmoi apply --dry-run --verbose         # same, including scripts that would run
+chezmoi apply                             # real apply
+chezmoi execute-template < home/<file>    # render one template
+chezmoi data                              # template data
+chezmoi managed --include all             # managed targets and scripts for this host
+uvx pre-commit run --all-files            # YAML, whitespace, shellcheck
 ```
 
-There is no test suite. Lint checks style, not behavior; a change is only verified by applying it on a real machine. `./apply` modifies the live home directory of whoever runs it and may trigger 1Password or sudo prompts, so ask before running it without `--check`.
+There is no test suite. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`) and may trigger 1Password or sudo prompts, so ask before running a real apply. Dry runs and `diff` are fine.
+
+To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system, so check desktop-specific parts on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them.
 
 ## Architecture
 
-- `bootstrap` and `apply` are POSIX/Bash wrappers sharing `lib/utils.sh`. `apply` syncs the uv environment and Galaxy collections only when `uv.lock` or `.ansible/collections.yml` changed since the commit recorded in `.state`.
-- `.ansible/playbook.yml` loads `minit.yml` and includes each role listed in its `_roles`, in order, tagged with the role name.
-- `minit.yml` holds the per-machine configuration and is gitignored. `.ansible/example.minit.yml` is its template; keep it in sync when adding or renaming variables.
-- `.ansible/inventory.yml` defines globals such as `minit_os` (`linux` or `macos`) and `minit_config_dir`.
-- Roles contribute shell configuration by setting a `<role>_shell_config_blocks` or `<role>_shell_config_lines` fact. The `shell` role merges every variable matching those patterns, so it must come last in `_roles`.
-- OS-specific tasks live in `tasks/main-<minit_os>.yml` and are included from the role's `main.yml`.
+- `.chezmoiroot` points chezmoi at `home/`. Everything outside `home/` (docs, tooling) is not part of the source state.
+- `home/.chezmoi.toml.tmpl` renders `~/.config/chezmoi/chezmoi.toml` on `chezmoi init`: `sourceDir` (the repo root, so plain `chezmoi` commands find it) and `data.git.name`/`data.git.email` (prompted once, never committed).
+- `home/.chezmoidata/1password.yml` holds the 1Password item UUIDs shared by all hosts (`onepassword.sshKeys`, `onepassword.gitSigningKey`).
+- `home/.chezmoiignore` skips targets by OS and by the installed desktop.
+- `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item.
+- `home/dot_homebrew/Brewfile` becomes `~/.homebrew/Brewfile`, which `brew bundle --global` reads, and lists every formula, tap and uv tool.
+- fish configuration lives in `~/.config/fish/conf.d/*.fish` and `functions/`. fish runs all conf.d snippets (user, image vendor and fisher plugin ones, sorted by name) before `config.fish`. The image's `ublue-brew.fish` moves Homebrew to the end of `PATH`, so `config.fish` holds what must come last: the `PATH` setup (Homebrew shellenv, `~/.local/bin`) and the aliases, which would otherwise apply inside vendor snippets that run later. conf.d snippets call Homebrew binaries by absolute path.
+- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`.
 
 ## Conventions
 
 - Follow `.editorconfig` for formatting.
-- Prefix role variables with the role name (`onepass_` for the `1password` role); the global variables above are the exceptions.
-- Declare a role's inputs in `meta/main.yml` argument specs, defaults in `defaults/main.yml`, and derived values in `vars/main.yml`.
-- Tasks must be idempotent. For commands that cannot report change themselves, check first and set `changed_when`.
-- Never commit `minit.yml` or anything else containing personal identifiers. Secrets are referenced by 1Password item UUID and resolved at apply time.
+- Keep scripts plain POSIX `sh` and idempotent. If a script must be a template, keep template directives in comment lines so shellcheck still applies.
+- Prefer a managed file over a script; use a script only for actions that are not files.
+- Never commit personal identifiers (name, email, hostname). 1Password item UUIDs go into `1password.yml`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a capitalized subject, e.g. `fix: Guard GCR masking on hosts without the unit`.
