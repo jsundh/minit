@@ -2,7 +2,7 @@
 
 ## Repository
 
-minit manages the per-user environment (dotfiles, Homebrew packages, fish plugins, SSH/Git identity via 1Password, login shell, later per-user desktop settings) with [chezmoi](https://www.chezmoi.io/). The repo at `~/src/minit` is the chezmoi source directory.
+minit manages the per-user environment (dotfiles, Homebrew packages, fish plugins, SSH/Git identity via 1Password, login shell, per-user desktop settings) with [chezmoi](https://www.chezmoi.io/). The repo at `~/src/minit` is the chezmoi source directory.
 
 It is the complement to `../my-bluefin`, which builds the OS images. The split:
 
@@ -47,4 +47,34 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 - Keep scripts plain POSIX `sh` and idempotent. If a script must be a template, keep template directives in comment lines so shellcheck still applies.
 - Prefer a managed file over a script; use a script only for actions that are not files.
 - Never commit personal identifiers (name, email, hostname). 1Password item UUIDs go into `1password.yml`.
+- Exit early when a script has nothing to do, so the action itself stays unindented.
+- A shared template in `.chezmoitemplates/`, a data key or a shell function needs more than one consumer, or must hide something harder than its own call. Inline a single trivial use.
+- Write a comment only for a constraint or non-obvious fact the code cannot show, in one or two short lines of American English. A comment describes the code as it is: what changed and why goes in the commit message.
+- Beside a version pin or workaround, state why it is needed and what makes it removable.
+
+## Documentation
+
+Documentation records what a reader needs to act safely and cannot recover quickly from the files themselves. Write it as concise technical guidance for whoever next changes or operates the repo: every sentence changes a decision or an action. Verify each claim against the files and delete one that has no support.
+
+- State each fact once, under its owner, and link to it from elsewhere:
+  - `README.md` owns setting up a machine, updates and the how-to for common changes.
+  - `AGENTS.md` owns validation, the constraints behind the layout and the rules for changing the repo.
+  - A comment owns a constraint on the code beside it.
+  - A commit message owns the rationale and history of a change.
+- Keep constraints and rationale that limit future changes, hazards, ordered procedures, and state the repo cannot declare (1Password settings, what the image must provide).
+- Leave out what a file plainly shows (the formulae in the Brewfile, the aliases, a unit's schedule) and anything the chezmoi, Homebrew or fish documentation already covers.
+- Describe current behavior in the present tense. Former layouts, finished migrations and abandoned approaches belong in commit messages; an unimplemented design belongs in a plan.
+- Use plain words and short, direct declarative sentences, with one term per thing throughout. Put the rule before its explanation. Keep links to repository files relative. Leave out placeholder text, closing summaries and `X, not Y` punchlines, which leave the negated half vague.
+- A functional change includes a pass over `README.md` and `AGENTS.md` for every path, command, script, host or behavior it makes stale. Fix drift found on the way in the same change.
+
+### Plans
+
+A plan is temporary working state in an untracked `PLAN.md`. Write one when asked or when planning must survive a session. Never commit it.
+
+## Commits
+
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a capitalized subject, e.g. `fix: Guard GCR masking on hosts without the unit`.
+- The body says why the change is needed. Name each desktop the change was not run on.
+- Commit a change once it is verified. Stage only the files you changed, by path: the working tree holds untracked local files, and the repository is public.
+- Fold a small correction into the unpushed commit it belongs to instead of adding a fixup commit.
+- Never push `main`; the user does that. Every host fast-forwards to `origin/main` and applies it within a day, and stops updating at a commit that is not signed.
