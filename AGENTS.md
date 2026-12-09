@@ -45,6 +45,7 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 ## Conventions
 
 - Follow `.editorconfig` for formatting.
+- Change the source in `home/`, never a target in `$HOME`: the next `chezmoi apply` or `minit-update` run overwrites the target. Changes to `home/.chezmoi.toml.tmpl` reach `~/.config/chezmoi/chezmoi.toml` only through `chezmoi init`.
 - Keep scripts plain POSIX `sh` and idempotent. If a script must be a template, keep template directives in comment lines so shellcheck still applies.
 - Prefer a managed file over a script; use a script only for actions that are not files.
 - Never commit personal identifiers (name, email, hostname). 1Password item UUIDs go into `1password.yml`.

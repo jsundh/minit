@@ -57,21 +57,17 @@ because each read needs approval. After changing one of those, run `chezmoi appl
 
 ## Repository layout
 
-```
-.chezmoiroot                 makes home/ the chezmoi source state
-home/
-  .chezmoi.toml.tmpl         config template: source dir, git name/email
-  .chezmoidata/1password.yml  1Password item UUIDs of the SSH and signing keys
-  .chezmoiignore             skips files by OS and desktop
-  .chezmoitemplates/         shared template snippets
-  .chezmoiscripts/linux/     scripts run on Linux after files are written
-    <desktop>/               scripts for one desktop (gnome, kde) only
-  dot_homebrew/Brewfile      ~/.homebrew/Brewfile: Homebrew formulae, taps and uv tools
-  dot_config/                ~/.config: fish, tmux, 1Password agent, environment.d
-  dot_gitconfig.tmpl         ~/.gitconfig
-  private_dot_claude/        ~/.claude: Claude Code rules and skills
-  private_dot_ssh/           ~/.ssh: config, allowed_signers, exported public key
-```
+`home/` is the chezmoi source state; the root holds only documentation and tooling.
+Inside `home/`, each file maps to its target in `$HOME` by chezmoi's
+[source state attributes](https://www.chezmoi.io/reference/source-state-attributes/),
+so `home/dot_config/` becomes `~/.config/`. The directories starting with `.chezmoi`
+hold configuration instead of targets. The parts most changes touch:
+
+- [`home/dot_homebrew/Brewfile`](home/dot_homebrew/Brewfile): Homebrew formulae, taps and uv tools.
+- [`home/.chezmoiscripts/linux/`](home/.chezmoiscripts/linux/): setup scripts that run
+  after the files are written, with one subdirectory per desktop.
+
+[AGENTS.md](AGENTS.md#architecture) describes each part and the constraints behind it.
 
 ## Common changes
 
