@@ -18,3 +18,12 @@ repos:
         # Script templates keep template directives in comments, so they lint as plain shell.
         types: [file]
         files: (\.sh(\.tmpl)?|/executable_[^/.]+)$
+  - repo: local
+    hooks:
+      - name: Check markdown links resolve
+        id: check-md-links
+        entry: python tools/check-md-links.py
+        language: python
+        pass_filenames: false
+        # A link breaks when its target moves, in commits touching no markdown.
+        always_run: true

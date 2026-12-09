@@ -108,5 +108,5 @@ skipped on other desktops in `home/.chezmoiignore`, for example:
 ## Development
 
 ```sh
-uvx pre-commit run --all-files   # YAML, whitespace, shellcheck
+uvx pre-commit run --all-files   # YAML, whitespace, shellcheck, markdown links
 ```
