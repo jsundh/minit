@@ -7,8 +7,8 @@ description: Review and land open Renovate pull requests on local main with the 
 
 Every host fast-forwards to `origin/main` with `git merge --ff-only --verify-signatures`
 (`minit-update`), which requires the tip to be signed by a key in
-`~/.ssh/allowed_signers`. Renovate's commits, and every commit GitHub's merge buttons
-create, carry GitHub's signature, so a host stops updating while one is the tip. A
+`~/.ssh/allowed_signers`. Renovate's commits are unsigned and GitHub's merge buttons
+sign with GitHub's key, so a host stops updating while such a commit is the tip. A
 Renovate pull request therefore lands by cherry-picking its commit onto local `main`,
 where it is signed with the user's key.
 
@@ -23,9 +23,12 @@ discard it, and never switch branches.
 ```sh
 git fetch origin
 git status --short --branch
-gh pr list --author app/renovate --state open \
-    --json number,title,headRefName,headRefOid,isDraft,mergeable
+gh pr list --state open --json number,title,headRefName,headRefOid,isDraft,mergeable \
+    --jq '.[] | select(.headRefName | startswith("renovate/"))'
 ```
+
+Renovate runs in homelab's Concourse pipeline with the user's token, so its pull
+requests and the Dependency Dashboard issue are opened in the user's name.
 
 Stop when HEAD is not `main` or `main` is behind `origin/main`, and report it. Ignore
 the Dependency Dashboard issue. Take the pull requests the user named, or all of them,
@@ -45,7 +48,8 @@ Stop and report for that pull request when:
 
 - `$sha` differs from the pull request's `headRefOid`: fetch again and restart step 2,
 - a check fails or is still pending,
-- the range holds more than one commit, or a commit not authored by `renovate[bot]`,
+- the range holds more than one commit, or a commit by another author than the
+  pipeline's `RENOVATE_GIT_AUTHOR`,
 - `mergeable` is `CONFLICTING`: tell the user to tick the rebase checkbox in the pull
   request description, so Renovate rebases it.
 
