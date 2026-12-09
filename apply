@@ -54,4 +54,10 @@ if [ "$current_commit" != "$state_commit" ]; then
 fi
 
 
+# Changing the login shell is the only task that needs root.
+login_shell="$(getent passwd "$(id -un)" | cut -d: -f7)"
+if [ "$login_shell" != "$MINIT_HOMEBREW_DIR/bin/fish" ]; then
+    ask_become_pass=1
+fi
+
 ansible-playbook "$ansible_dir/playbook.yml" "$@" ${ask_become_pass:+"--ask-become-pass"}

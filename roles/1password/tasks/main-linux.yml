@@ -4,6 +4,7 @@
   ansible.builtin.command:
     cmd: op --version
   changed_when: false
+  check_mode: false
 
 - name: Include SSH agent tasks
   ansible.builtin.include_tasks:

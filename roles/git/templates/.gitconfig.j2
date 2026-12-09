@@ -7,6 +7,12 @@
 [core]
     editor = vim
     autocrlf = input
+[credential "https://github.com"]
+    helper =
+    helper = !{{ homebrew_dir }}/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+    helper =
+    helper = !{{ homebrew_dir }}/bin/gh auth git-credential
 [diff]
     algorithm = histogram
     tool = difftastic

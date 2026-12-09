@@ -10,6 +10,7 @@
     cmd: "{{ tmux_uv_bin_path }} tool list"
   register: tmux_uv_tool_list
   changed_when: false
+  check_mode: false
   tags: uv
 
 - name: Install tmuxp
@@ -42,4 +43,4 @@
           function fish_title
           end
         priority: 50
-  tags: shell-config
+  tags: always

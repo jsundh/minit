@@ -1,0 +1,9 @@
+{% for item in (_shell_config_blocks + _shell_config_lines) | sort(attribute='priority,name') %}
+{% if item.block is defined and item.block | trim %}
+# BEGIN {{ item.name }}
+{{ item.block | trim }}
+# END {{ item.name }}
+{% elif item.line is defined and item.line | trim %}
+{{ item.line | trim }}
+{% endif %}
+{% endfor %}

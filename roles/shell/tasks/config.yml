@@ -1,47 +1,11 @@
-- name: Reset staging file
-  ansible.builtin.copy:
-    content: ""
-    dest: "{{ shell_config_staging_file }}"
-    force: true
-    mode: "644"
-  changed_when: false
+- name: Ensure fish config directory exists
+  ansible.builtin.file:
+    path: "{{ shell_config_dir }}"
+    state: directory
+    mode: "700"
 
-- name: Add registered blocks
-  ansible.builtin.blockinfile:
-    path: "{{ shell_config_staging_file }}"
-    block: "{{ item.block }}"
-    marker: "{{ item.marker | default(default_marker) }}"
-    insertafter: "{{ item.insertafter | default(omit) }}"
-    insertbefore: "{{ item.insertbefore | default(omit) }}"
-    append_newline: true
-    prepend_newline: true
-    state: present
-  changed_when: false
-  vars:
-    default_marker: "# {mark} {{ item.name }}"
-  when: item.block | default("") | trim != ""
-  loop: "{{ _shell_config_blocks | sort(attribute='priority,name') }}"
-  loop_control:
-    label: "{{ item.priority }} - {{ item.name }}"
-
-- name: Add registered lines
-  ansible.builtin.lineinfile:
-    path: "{{ shell_config_staging_file }}"
-    line: "{{ item.line }}"
-    regexp: "{{ item.regexp | default(omit) }}"
-    search_string: "{{ item.search_string | default(omit) }}"
-    insertafter: "{{ item.insertafter | default(omit) }}"
-    insertbefore: "{{ item.insertbefore | default(omit) }}"
-    state: present
-  changed_when: false
-  when: item.line | default("") | trim != ""
-  loop: "{{ _shell_config_lines | sort(attribute='priority,name') }}"
-  loop_control:
-    label: "{{ item.priority }} - {{ item.name }}"
-
-- name: Copy fish.config
-  ansible.builtin.copy:
-    src: "{{ shell_config_staging_file }}"
+- name: Copy config.fish
+  ansible.builtin.template:
+    src: config.fish.j2
     dest: "{{ shell_config_dir }}/config.fish"
-    backup: true
     mode: "644"

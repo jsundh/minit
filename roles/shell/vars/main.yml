@@ -4,4 +4,5 @@ shell_config_dir: "{{ ansible_env.HOME }}/.config/fish"
 _shell_config_blocks: "{{ lookup('community.general.merge_variables', '^\\w+_shell_config_blocks$', initial_value=shell_config_blocks) }}"
 _shell_config_lines: "{{ lookup('community.general.merge_variables', '^\\w+_shell_config_lines$', initial_value=shell_config_lines) }}"
 
-shell_config_staging_file: "{{ tmp_dir }}/staging.fish"
+shell_fisher_file: "{{ shell_config_dir }}/functions/fisher.fish"
+shell_fisher_url: https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish

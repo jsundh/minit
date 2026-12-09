@@ -24,7 +24,6 @@ onepass_ssh_keys: [] # 1Password item UUIDs
 
 shell_aliases:
   apb: "ansible-playbook"
-  ls: "gls"
   ll: "ls -lAhvX --color=auto --group-directories-first --time-style=+'%Y-%m-%d %H:%M:%S'"
   la: "ll"
   k: "kubectl"

@@ -1,11 +1,34 @@
+- name: Check for fisher plugin manager
+  ansible.builtin.stat:
+    path: "{{ shell_fisher_file }}"
+  register: shell_fisher_stat
+
 - name: Install fisher plugin manager
-  ansible.builtin.shell:
-    cmd: "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher"
-    executable: "{{ shell_bin_path }}"
-    creates: "{{ ansible_env.HOME }}/.config/fish/functions/fisher.fish"
+  when: not shell_fisher_stat.stat.exists
+  block:
+    - name: Download fisher
+      ansible.builtin.get_url:
+        url: "{{ shell_fisher_url }}"
+        dest: "{{ tmp_dir }}/fisher.fish"
+        mode: "644"
+
+    - name: Install fisher with itself
+      ansible.builtin.command:
+        cmd: "{{ shell_bin_path }} -c 'source {{ tmp_dir }}/fisher.fish && fisher install jorgebucaran/fisher'"
+      changed_when: true
+
+# fisher records installed plugins in lowercase.
+- name: List installed shell plugins
+  ansible.builtin.command:
+    cmd: "{{ shell_bin_path }} -c 'fisher list'"
+  register: shell_fisher_list
+  changed_when: false
+  check_mode: false
+  failed_when: false
 
 - name: Install shell plugins
-  ansible.builtin.shell:
-    cmd: "fisher install {{ item }}"
-    executable: "{{ shell_bin_path }}"
+  ansible.builtin.command:
+    cmd: "{{ shell_bin_path }} -c 'fisher install {{ item }}'"
   loop: "{{ shell_plugins }}"
+  when: item | lower not in shell_fisher_list.stdout_lines | map('lower')
+  changed_when: true
