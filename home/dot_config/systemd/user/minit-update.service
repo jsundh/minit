@@ -1,0 +1,7 @@
+[Unit]
+Description=Pull minit and apply it to the home directory
+
+[Service]
+Type=oneshot
+SyslogIdentifier=minit-update
+ExecStart=%h/.local/libexec/minit-update

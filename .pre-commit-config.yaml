@@ -17,4 +17,4 @@ repos:
       - id: shellcheck
         # Script templates keep template directives in comments, so they lint as plain shell.
         types: [file]
-        files: \.sh(\.tmpl)?$
+        files: (\.sh(\.tmpl)?|/executable_[^/.]+)$

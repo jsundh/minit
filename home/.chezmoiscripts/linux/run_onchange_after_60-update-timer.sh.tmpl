@@ -1,0 +1,7 @@
+#!/bin/sh
+# Timer hash: {{ include "dot_config/systemd/user/minit-update.timer" | sha256sum }}
+# Service hash: {{ include "dot_config/systemd/user/minit-update.service" | sha256sum }}
+set -eu
+
+systemctl --user daemon-reload
+systemctl --user enable --now minit-update.timer

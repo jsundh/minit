@@ -40,13 +40,20 @@ Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew
    The first apply also runs the setup scripts, which ask for the `sudo` password if
    the login shell has to change. 1Password asks to approve reading the SSH public keys.
 
-## Day-to-day use
+## Updates
+
+A systemd user timer, `minit-update.timer`, pulls the repo and applies it daily and
+five minutes after login. A failed run shows a desktop notification.
 
 ```sh
-chezmoi diff                 # what apply would change
-chezmoi apply                # bring $HOME in line with the repo
-brew bundle check --global   # is everything in the Brewfile installed?
+systemctl --user start minit-update            # run now
+journalctl --user --identifier minit-update   # log
 ```
+
+A run does nothing while `home/` has uncommitted changes, and it only fast-forwards
+to a commit signed by a key in `~/.ssh/allowed_signers`. It skips the templates that
+read 1Password (`~/.gitconfig`, `~/.ssh/allowed_signers` and the exported public key),
+because each read needs approval. After changing one of those, run `chezmoi apply`.
 
 ## Repository layout
 

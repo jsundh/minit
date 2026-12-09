@@ -1,6 +1,8 @@
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/linux/**
 .config/environment.d/**
+.config/systemd/**
+.local/libexec/minit-update
 {{- end }}
 {{- if not (lookPath "gnome-shell") }}
 .chezmoiscripts/linux/gnome/**

@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull minit and apply it daily and after login
+
+[Timer]
+OnStartupSec=5min
+OnCalendar=daily
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
