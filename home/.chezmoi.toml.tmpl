@@ -1,7 +1,1 @@
-{{- $gitName := promptStringOnce . "git.name" "Git user name" -}}
-{{- $gitEmail := promptStringOnce . "git.email" "Git user email" -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
-
-[data.git]
-name = {{ $gitName | quote }}
-email = {{ $gitEmail | quote }}

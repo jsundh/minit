@@ -16,7 +16,10 @@ agent, Git commit signing, etc.
 ## Set up a new machine
 
 Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew`,
-1Password with the `op` CLI, `cifs-utils` for the SMB mounts, and `sudo` rights.
+1Password with the `op` CLI, `cifs-utils` for the SMB mounts, and `sudo` rights. The
+1Password account must hold the items listed in
+[`1password.yml`](home/.chezmoidata/1password.yml), which hold the values that
+are never committed, such as the Git identity.
 
 1. Sign in to the 1Password desktop app and turn on
    [CLI integration](https://developer.1password.com/docs/cli/get-started#step-2-turn-on-the-1password-desktop-app-integration)
@@ -29,7 +32,6 @@ Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew
    chezmoi init --source ~/src/minit
    ```
 
-   `init` asks once for the Git user name and email, which are never committed.
 3. Review and apply:
 
    ```sh
@@ -39,7 +41,7 @@ Requirements, all provided by the image: Homebrew in `/home/linuxbrew/.linuxbrew
 
    The first apply also runs the setup scripts, which ask for the `sudo` password if
    the login shell has to change and to set up the [SMB mounts](#change-the-smb-shares).
-   1Password asks to approve reading the SSH public keys and the NAS login.
+   1Password asks to approve reading the SSH public keys, the Git identity and the NAS login.
 
 ## Updates
 

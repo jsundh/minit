@@ -1,1 +1,1 @@
-{{ .git.email }} {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey }}
+{{ includeTemplate "1password-field" (dict "item" .onepassword.general "section" "git" "label" "email") }} {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey }}

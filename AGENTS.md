@@ -32,10 +32,10 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 ## Architecture
 
 - `.chezmoiroot` points chezmoi at `home/`. Everything outside `home/` (docs, tooling) is not part of the source state.
-- `home/.chezmoi.toml.tmpl` renders `~/.config/chezmoi/chezmoi.toml` on `chezmoi init`: `sourceDir` (the repo root, so plain `chezmoi` commands find it) and `data.git.name`/`data.git.email` (prompted once, never committed).
-- `home/.chezmoidata/1password.yml` holds the 1Password item UUIDs shared by all hosts (`onepassword.sshKeys`, `onepassword.gitSigningKey`, `onepassword.nas`).
+- `home/.chezmoi.toml.tmpl` renders `~/.config/chezmoi/chezmoi.toml` on `chezmoi init`: `sourceDir`, the repo root, so plain `chezmoi` commands find it. Personal values that must not be committed, such as the Git identity, come from 1Password at apply time.
+- `home/.chezmoidata/1password.yml` holds the 1Password item UUIDs shared by all hosts (`onepassword.sshKeys`, `onepassword.gitSigningKey`, `onepassword.general`, `onepassword.nas`).
 - `home/.chezmoiignore` skips targets by OS and by the installed desktop.
-- `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item.
+- `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item; `1password-field` reads a field by section and label.
 - `home/dot_homebrew/Brewfile` becomes `~/.homebrew/Brewfile`, which `brew bundle --global` reads, and lists every formula, tap and uv tool.
 - `home/private_dot_claude/` holds the user-level Claude Code rules (`~/.claude/rules/`) and skills (`~/.claude/skills/`). The `adopt-conventions` skill symlinks its two tooling files to `tools/check-md-links.py` and `.claude/hooks/post-edit-check.sh` in this checkout, so each exists once.
 - fish configuration lives in `~/.config/fish/conf.d/*.fish` and `functions/`. fish runs all conf.d snippets (user, image vendor and fisher plugin ones, sorted by name) before `config.fish`. The image's `ublue-brew.fish` moves Homebrew to the end of `PATH`, so `config.fish` holds what must come last: the `PATH` setup (Homebrew shellenv, `~/.local/bin`) and the aliases, which would otherwise apply inside vendor snippets that run later. conf.d snippets call Homebrew binaries by absolute path. `fish_plugins` pins every plugin, fisher included, to a full commit SHA, and the fisher script bootstraps fisher from that commit. fisher rewrites the file after each run and ignores lines containing spaces, so it holds no comments.

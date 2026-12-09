@@ -39,8 +39,8 @@
 [sequence]
     editor = interactive-rebase-tool
 [user]
-    name = {{ .git.name }}
-    email = {{ .git.email }}
+    name = {{ includeTemplate "1password-field" (dict "item" .onepassword.general "section" "git" "label" "name") }}
+    email = {{ includeTemplate "1password-field" (dict "item" .onepassword.general "section" "git" "label" "email") }}
     signingkey = {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey | quote }}
 [commit]
     gpgsign = true
