@@ -113,5 +113,11 @@ Offer these separately from the rules. Skip one when the repository already has 
   and agent rules. Copy it to `.claude/agents/`, and add a line to the agent rules that makes a
   material documentation change a standing request to run it.
 
+- **Issue workflow.** `work-issue.md` in this directory is a template for a skill that works a
+  GitHub issue from reading it to closing it. Offer it to a repository that keeps its backlog in
+  GitHub issues. Copy it to `.claude/skills/work-issue/SKILL.md`, resolve each `> Adapt:` note
+  from the repository's rules and delete the notes. Keep it a project skill: a personal skill of
+  the same name shadows the project one in every repository.
+
 Test each piece once after adding it: plant a broken link, edit a file so that a check fails, and
 confirm the failure is reported.

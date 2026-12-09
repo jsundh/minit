@@ -74,11 +74,20 @@ Documentation records what a reader needs to act safely and cannot recover quick
 
 A plan is temporary working state in an untracked `PLAN.md`. Write one when asked or when planning must survive a session. Never commit it.
 
+## Issues
+
+GitHub issues are the backlog. Capture durable follow-up work in an issue, after checking for an existing one, and update or close affected issues as work advances. Creating and maintaining issues in this repository needs no confirmation. A change the user asks for directly needs no issue.
+
+- The repository is public: an issue or comment holds no personal identifiers and no names, paths or details of another repository.
+- Work an issue with the `work-issue` skill.
+- `home/private_dot_claude/rules/minit-issues.md` makes agents working in other repositories file gaps in the user environment here.
+
 ## Commits
 
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a capitalized subject, e.g. `fix: Guard GCR masking on hosts without the unit`.
 - The body says why the change is needed. Name each desktop the change was not run on.
 - Commit a change once it is verified. Stage only the files you changed, by path: the working tree holds untracked local files, and the repository is public.
+- Reference an issue with a `Refs #<n>` line at the end of the body. Closing an issue is a deliberate step, never a side effect of a commit.
 - Fold a small correction into the unpushed commit it belongs to instead of adding a fixup commit.
 - Land a Renovate pull request with the `land-renovate` skill, never on GitHub ([why](README.md#dependency-updates)).
 - Never push `main`; the user does that. Every host fast-forwards to `origin/main` and applies it within a day, and stops updating while the tip of `origin/main` is not signed by a key in its allowed signers.

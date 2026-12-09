@@ -149,4 +149,4 @@ Add these when the repository can change something outside its own working tree.
 - Announce a disruptive step immediately before running it: what happens, its impact, and why the
   go-ahead covers it.
 - Hand interactive authentication to the user.
-- Publish nothing outside the repository without approval.
+- Publish nothing outside the user's own repositories without approval.
