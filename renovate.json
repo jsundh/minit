@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "automerge": false,
+  "commitMessageLowerCase": "never",
+  "semanticCommits": "enabled",
+  "semanticCommitScope": null,
+  "semanticCommitType": "chore",
+  "schedule": ["* 0-5 * * 1"],
+  "pre-commit": {
+    "enabled": true
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "fish plugins pinned to the latest commit of their default branch",
+      "managerFilePatterns": ["/^home/dot_config/private_fish/fish_plugins$/"],
+      "matchStrings": ["(?<depName>[\\w.-]+/[\\w.-]+)@(?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/{{{depName}}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Tool versions marked with a renovate comment in workflows",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+: (?<currentValue>\\S+)"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["home/dot_config/private_fish/fish_plugins"],
+      "groupName": "fish plugins"
+    },
+    {
+      "matchManagers": ["pre-commit"],
+      "groupName": "pre-commit hooks"
+    },
+    {
+      "matchFileNames": [".github/workflows/**"],
+      "groupName": "CI"
+    }
+  ]
+}

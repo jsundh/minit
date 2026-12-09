@@ -52,7 +52,8 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 - Exit early when a script has nothing to do, so the action itself stays unindented.
 - A shared template in `.chezmoitemplates/`, a data key or a shell function needs more than one consumer, or must hide something harder than its own call. Inline a single trivial use.
 - Write a comment only for a constraint or non-obvious fact the code cannot show, in one or two short lines of American English. A comment describes the code as it is: what changed and why goes in the commit message.
-- Beside a version pin or workaround, state why it is needed and what makes it removable.
+- Pin a dependency to a commit, exact version or checksum. Renovate keeps the pins it can find current (fish plugins, pre-commit hooks, workflow actions and tool versions marked `# renovate:`); a pin it maintains needs no comment.
+- Beside a manual version pin or workaround, state why it is needed and what makes it removable.
 
 ## Documentation
 
@@ -79,4 +80,5 @@ A plan is temporary working state in an untracked `PLAN.md`. Write one when aske
 - The body says why the change is needed. Name each desktop the change was not run on.
 - Commit a change once it is verified. Stage only the files you changed, by path: the working tree holds untracked local files, and the repository is public.
 - Fold a small correction into the unpushed commit it belongs to instead of adding a fixup commit.
-- Never push `main`; the user does that. Every host fast-forwards to `origin/main` and applies it within a day, and stops updating at a commit that is not signed.
+- Land a Renovate pull request with the `land-renovate` skill, never on GitHub ([why](README.md#dependency-updates)).
+- Never push `main`; the user does that. Every host fast-forwards to `origin/main` and applies it within a day, and stops updating while the tip of `origin/main` is not signed by a key in its allowed signers.

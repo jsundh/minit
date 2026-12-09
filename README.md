@@ -55,6 +55,19 @@ to a commit signed by a key in `~/.ssh/allowed_signers`. It skips the templates 
 read 1Password (`~/.gitconfig`, `~/.ssh/allowed_signers` and the exported public key),
 because each read needs approval. After changing one of those, run `chezmoi apply`.
 
+### Dependency updates
+
+The [Renovate GitHub app](https://github.com/apps/renovate), installed on the
+repository, opens pull requests early on Mondays (UTC) for the pinned dependencies:
+fish plugins, pre-commit hooks and CI tools ([`renovate.json`](renovate.json)). It
+opens an issue when its config is invalid.
+
+Land the pull requests with the `/land-renovate` skill in Claude Code, which reviews
+each update and cherry-picks it onto local `main` with your signature; then push
+`main`. Never merge one on GitHub: GitHub signs the commit with its own key, and every
+host stops updating while such a commit is the tip of `main`. To recover, push a
+commit signed by you on top.
+
 ## Repository layout
 
 `home/` is the chezmoi source state; the root holds only documentation and tooling.
