@@ -38,7 +38,7 @@ To check a change without touching `$HOME`, point `--destination` (and `--persis
 - `home/.chezmoitemplates/ssh-public-key` reads the public key of a 1Password SSH key item.
 - `home/dot_homebrew/Brewfile` becomes `~/.homebrew/Brewfile`, which `brew bundle --global` reads, and lists every formula, tap and uv tool.
 - fish configuration lives in `~/.config/fish/conf.d/*.fish` and `functions/`. fish runs all conf.d snippets (user, image vendor and fisher plugin ones, sorted by name) before `config.fish`. The image's `ublue-brew.fish` moves Homebrew to the end of `PATH`, so `config.fish` holds what must come last: the `PATH` setup (Homebrew shellenv, `~/.local/bin`) and the aliases, which would otherwise apply inside vendor snippets that run later. conf.d snippets call Homebrew binaries by absolute path.
-- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking, Claude Desktop install. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`.
+- `home/.chezmoiscripts/linux/` holds `run_onchange_after_` scripts, run in name order after files are written: Brewfile install, login shell, fisher sync, GCR agent masking, Claude Desktop install. Scripts that should follow a file embed its hash in a comment (`{{ include "<source path>" | sha256sum }}`). Desktop-specific scripts go into `linux/gnome/` or `linux/kde/`; `kde/` sets the virtual desktops and workspace shortcuts and needs a running Plasma session.
 
 ## Conventions
 
