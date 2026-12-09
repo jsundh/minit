@@ -69,6 +69,7 @@ home/
   dot_homebrew/Brewfile      ~/.homebrew/Brewfile: Homebrew formulae, taps and uv tools
   dot_config/                ~/.config: fish, tmux, 1Password agent, environment.d
   dot_gitconfig.tmpl         ~/.gitconfig
+  private_dot_claude/        ~/.claude: Claude Code rules and skills
   private_dot_ssh/           ~/.ssh: config, allowed_signers, exported public key
 ```
 
