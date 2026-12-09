@@ -82,7 +82,8 @@ Homebrew on `PATH`, so call Homebrew binaries in `conf.d` by absolute path.
 Aliases go in `home/dot_config/private_fish/config.fish`, so they are defined only
 after every `conf.d` snippet has run.
 
-For a fish plugin, add it to `home/dot_config/private_fish/fish_plugins`.
+For a fish plugin, add it to `home/dot_config/private_fish/fish_plugins` as
+`<owner>/<repo>@<commit>`, pinned to the full SHA of the latest commit on its default branch.
 
 ### Add a host-specific setting
 

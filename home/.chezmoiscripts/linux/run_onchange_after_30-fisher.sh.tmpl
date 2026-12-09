@@ -2,9 +2,18 @@
 # fish_plugins hash: {{ include "dot_config/private_fish/fish_plugins" | sha256sum }}
 set -eu
 
-# fisher update installs, updates and removes plugins to match ~/.config/fish/fish_plugins.
+# Bootstrap fisher at the commit fish_plugins pins, so no unpinned code runs.
+plugins="$HOME/.config/fish/fish_plugins"
+commit="$(sed -n 's|^jorgebucaran/fisher@\([0-9a-f]\{40\}\)$|\1|p' "$plugins")"
+if [ -z "$commit" ]; then
+    echo "$plugins must pin jorgebucaran/fisher to a commit" >&2
+    exit 1
+fi
+
+# fisher update installs, updates and removes plugins to match fish_plugins.
+# shellcheck disable=SC2016 # fish expands $argv.
 /home/linuxbrew/.linuxbrew/bin/fish -c '
     functions --query fisher
-    or curl -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+    or curl --proto "=https" -fsSL https://raw.githubusercontent.com/jorgebucaran/fisher/$argv[1]/functions/fisher.fish | source
     and fisher update
-'
+' "$commit"
