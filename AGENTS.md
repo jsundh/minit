@@ -22,12 +22,12 @@ chezmoi apply                             # real apply
 chezmoi execute-template < home/<file>    # render one template
 chezmoi data                              # template data
 chezmoi managed --include all             # managed targets and scripts for this host
-uvx pre-commit run --all-files            # YAML, whitespace, shellcheck, markdown links
+uvx pre-commit run --all-files            # YAML, whitespace, shellcheck, links, rendering
 ```
 
 There is no test suite. A Claude Code hook in `.claude/` runs pre-commit on each file after an edit and reports failures; the link check in `tools/check-md-links.py` covers relative targets and heading anchors only. A change is verified with `chezmoi diff` against the live home directory and finally by applying it. `chezmoi apply` modifies the live home directory, runs scripts with side effects (`brew bundle`, `fisher update`, `sudo usermod`, `systemctl --user mask`, the Claude Desktop install) and may trigger 1Password or sudo prompts, so ask before running a real apply unless the request or an earlier go-ahead for the task covers it. A go-ahead also covers rerunning the apply after fixing a failure. Dry runs and `diff` are fine.
 
-To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system, so check desktop-specific parts on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them.
+To check a change without touching `$HOME`, point `--destination` (and `--persistent-state`) at a scratch directory; add `--exclude scripts` to any apply there, since scripts act on the real system. Desktop detection follows the running system. `tools/check-render.sh`, which pre-commit and CI run, renders the source state once more per desktop with a stub of its shell on `PATH`; it catches template errors, and a desktop-specific change still needs an apply on a host with that desktop. Templates that read 1Password fail without approval; `--skip-secrets` skips them.
 
 ## Architecture
 

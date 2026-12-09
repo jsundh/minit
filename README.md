@@ -106,5 +106,8 @@ skipped on other desktops in `home/.chezmoiignore`, for example:
 ## Development
 
 ```sh
-uvx pre-commit run --all-files   # YAML, whitespace, shellcheck, markdown links
+uvx pre-commit run --all-files   # YAML, whitespace, shellcheck, links, rendering
 ```
+
+The `Check` workflow in [`.github/workflows/`](.github/workflows/) runs the same hooks
+on every pull request and push to `main`.

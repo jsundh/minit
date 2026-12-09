@@ -5,14 +5,14 @@ repos:
       - id: check-useless-excludes
       - id: identity
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: check-yaml
       - id: end-of-file-fixer
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1-1
+    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
     hooks:
       - id: shellcheck
         # Script templates keep template directives in comments, so they lint as plain shell.
@@ -27,3 +27,9 @@ repos:
         pass_filenames: false
         # A link breaks when its target moves, in commits touching no markdown.
         always_run: true
+      - name: Render the source state for each desktop
+        id: check-render
+        entry: tools/check-render.sh
+        language: system
+        files: ^(home/|tools/check-render\.sh$)
+        pass_filenames: false

@@ -1,0 +1,38 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-26.04
+    env:
+      # renovate: datasource=github-releases depName=twpayne/chezmoi
+      CHEZMOI_VERSION: v2.75.0
+      # renovate: datasource=pypi depName=pre-commit
+      PRE_COMMIT_VERSION: 4.7.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # renovate: datasource=pypi depName=uv
+          version: 0.13.13
+      - name: Install chezmoi
+        run: |
+          version="${CHEZMOI_VERSION#v}"
+          base="https://github.com/twpayne/chezmoi/releases/download/$CHEZMOI_VERSION"
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' -fsSLO "$base/chezmoi_${version}_linux_amd64.tar.gz"
+          curl --proto '=https' -fsSLO "$base/chezmoi_${version}_checksums.txt"
+          sha256sum --check --ignore-missing "chezmoi_${version}_checksums.txt"
+          mkdir -p bin
+          tar -xzf "chezmoi_${version}_linux_amd64.tar.gz" -C bin chezmoi
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      - run: uvx "pre-commit@$PRE_COMMIT_VERSION" run --all-files --show-diff-on-failure
