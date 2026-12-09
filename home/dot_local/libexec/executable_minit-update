@@ -23,12 +23,21 @@ if ! git -C "$src" symbolic-ref --quiet HEAD >/dev/null; then
     echo "Not on a branch, skipping"
     exit 0
 fi
+before="$(git -C "$src" rev-parse HEAD)"
 
 # Fetching over SSH would ask the 1Password agent for approval.
 if git -C "$src" -c url.https://github.com/.insteadOf=git@github.com: fetch --quiet; then
     git -C "$src" merge --ff-only --verify-signatures '@{upstream}'
 else
     echo "Fetch failed, applying the current checkout"
+fi
+
+# Shared templates and data can feed a template that reads 1Password.
+changed="$(git -C "$src" diff --name-only --relative "$before" HEAD)"
+if printf '%s\n' "$changed" | grep -qE '^\.chezmoi(data|templates)/' ||
+    git -C "$src" grep -lE '\{\{.*(onepassword[A-Za-z]*|includeTemplate) ' | grep -qxF -e "$changed"; then
+    echo "Changed templates that read 1Password, run chezmoi apply"
+    notify-send "minit update" "Run chezmoi apply to apply changes that read 1Password" || true
 fi
 
 # Templates that read 1Password would prompt for approval on every run.

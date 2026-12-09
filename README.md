@@ -56,8 +56,9 @@ journalctl --user --identifier minit-update   # log
 A run does nothing while `home/` has uncommitted changes, and it only fast-forwards
 to a commit signed by a key in `~/.ssh/allowed_signers`. It skips the templates that
 read 1Password (`~/.gitconfig`, `~/.ssh/allowed_signers` and the SMB mounts), because
-each read needs approval. After changing one of those, or their items in 1Password, run
-`chezmoi apply`.
+each read needs approval. When an update changes one of them, a notification asks to run
+`chezmoi apply`. After changing one of their items in 1Password, run it without waiting
+for one.
 
 ### Dependency updates
 
