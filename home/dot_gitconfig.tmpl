@@ -41,6 +41,7 @@
 [user]
     name = {{ .git.name }}
     email = {{ .git.email }}
+    signingkey = {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey | quote }}
 [commit]
     gpgsign = true
 [gpg]
@@ -48,5 +49,3 @@
 [gpg "ssh"]
     allowedSignersFile = {{ .chezmoi.homeDir }}/.ssh/allowed_signers
     program = "/opt/1Password/op-ssh-sign"
-[user]
-    signingkey = {{ includeTemplate "ssh-public-key" .onepassword.gitSigningKey | quote }}

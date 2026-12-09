@@ -22,8 +22,8 @@ UNDERSCORE_MARKUP_PATTERN = re.compile(r"(?<![\\\w])(_{1,3})(.+?)(?<!\\)\1(?!\w)
 def main() -> int:
     root = Path.cwd()
     files = subprocess.run(
-        ["git", "ls-files", "*.md"], capture_output=True, text=True, check=True
-    ).stdout.split()
+        ["git", "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True
+    ).stdout.split("\0")[:-1]
 
     broken = _broken_links(root, files)
 

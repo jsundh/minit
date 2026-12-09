@@ -109,8 +109,9 @@ hosts, add a condition to `home/.chezmoiignore`.
 ### Add a desktop-specific file or script
 
 Scripts go into `home/.chezmoiscripts/linux/gnome/` or `.../kde/`; `.chezmoiignore`
-skips the directory of a desktop that is not installed. Files that live in `$HOME` go in their normal place in `home/` and are
-skipped on other desktops in `home/.chezmoiignore`, for example:
+skips the directory of a desktop that is not installed. Files that live in `$HOME` go
+in their normal place in `home/` and are skipped on other desktops in
+`home/.chezmoiignore`, for example:
 
 ```
 {{- if not (lookPath "plasmashell") }}
