@@ -64,18 +64,14 @@ for one.
 
 ### Dependency updates
 
-Renovate runs in homelab's Concourse `renovate` pipeline, which lists this
-repository in `RENOVATE_REPOSITORIES` and uses a fine-grained GitHub token with access
-to it. It tracks the pinned dependencies: fish plugins, pre-commit hooks and CI tools
-([`renovate.json`](renovate.json)). It waits until a release is seven days old, except
-fish plugin commits, which carry no release date. Pending updates appear in the
-Dependency Dashboard issue; tick one there, and the next run opens its pull request.
+Dependency updates are handled by [Renovate](https://docs.renovatebot.com/)
+([`renovate.json`](renovate.json)).
 
-Land the pull requests with the `/land-renovate` skill in Claude Code, which reviews
-each update and cherry-picks it onto local `main` with your signature; then push
-`main`. Never merge one on GitHub: Renovate's commits are unsigned, GitHub signs a merge
-with its own key, and every host stops updating while such a commit is the tip of `main`. To recover, push a
-commit signed by you on top.
+Land its pull requests with the `/land-renovate` skill in Claude Code, which reviews
+each update and cherry-picks it onto local `main` as a signed commit; then push `main`. Never merge one on GitHub: Renovate's commits are unsigned,
+GitHub signs a merge with its own key, and every host stops updating while such a
+commit is the tip of `main`. To recover, push a commit signed by a key in
+`~/.ssh/allowed_signers` on top.
 
 ## Repository layout
 

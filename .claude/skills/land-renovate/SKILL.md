@@ -27,8 +27,8 @@ gh pr list --state open --json number,title,headRefName,headRefOid,isDraft,merge
     --jq '.[] | select(.headRefName | startswith("renovate/"))'
 ```
 
-Renovate runs in homelab's Concourse pipeline with the user's token, so its pull
-requests and the Dependency Dashboard issue are opened in the user's name.
+Renovate runs self-hosted with the user's token, so its pull requests and the
+Dependency Dashboard issue are opened in the user's name.
 
 Stop when HEAD is not `main` or `main` is behind `origin/main`, and report it. Ignore
 the Dependency Dashboard issue. Take the pull requests the user named, or all of them,
@@ -48,8 +48,7 @@ Stop and report for that pull request when:
 
 - `$sha` differs from the pull request's `headRefOid`: fetch again and restart step 2,
 - a check fails or is still pending,
-- the range holds more than one commit, or a commit by another author than the
-  pipeline's `RENOVATE_GIT_AUTHOR`,
+- the range holds more than one commit, or a commit whose author is not Renovate,
 - `mergeable` is `CONFLICTING`: tell the user to tick the rebase checkbox in the pull
   request description, so Renovate rebases it.
 
